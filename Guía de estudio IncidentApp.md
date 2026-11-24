@@ -391,13 +391,315 @@ En los archivos que subiste hay **datos secretos en texto plano**: la contraseñ
 - No vuelvas a pegar ni subir esos archivos a chats, GitHub público ni a nadie fuera del curso.
 - Cuando termines la asignatura, cambia la contraseña de MySQL, genera una clave nueva de Firebase Admin y pon un `SECRET_KEY` aleatorio.
 
-## 20. Cómo probar todo en 20 minutos (ensayo)
+## Catálogo completo de funciones por archivo
 
-1. Entra como **Solicitante**: crea un incidente con 1 foto y escanea un QR. Observa en Logcat los mensajes con la etiqueta `USAT_APP`.
-2. Activa **modo avión**, crea otro incidente: debe quedar «Pendiente de sincronización». Desactiva el modo avión y mira cómo pasa a ser un incidente normal.
-3. Entra como **Administrador**: asigna un técnico a ese incidente. El técnico debería recibir un push.
-4. Entra como **Técnico**: toca la notificación (debe abrir el detalle), pulsa Cambiar estado sin comentario (debe bloquear), luego con comentario. Prueba «Verificar equipo» y «Cómo llegar».
-5. Como Administrador: abre Mapa (marcadores y técnico en campo) y Reportes.
-6. Cierra sesión y confirma que vuelve al login y que no hay datos del usuario anterior.
+### 1. Arranque, sesión y navegación principal
 
-Si algo de esta guía no coincide con lo que ves al correr la app, dime qué pantalla y ajusto la explicación; también puedo prepararte un simulacro de preguntas del examen por módulo.
+| Archivo | Función | Qué hace |
+| --- | --- | --- |
+| `application/UsatApplication.java` | `getInstance()` | Devuelve la instancia singleton global de la aplicación. |
+| `application/UsatApplication.java` | `getAppContext()` | Obtiene el contexto global de la aplicación. |
+| `application/UsatApplication.java` | `setAppContext()` | Asigna el contexto global de la aplicación. |
+| `application/UsatApplication.java` | `onCreate()` | Inicializa la aplicación al arrancar y crea el canal de notificaciones. |
+| `application/UsatApplication.java` | `crearCanalNotificaciones()` | Registra en Android (API 26+) el canal `incidentes` de alta importancia para las notificaciones push. |
+| `SplashActivity.java` | `onCreate()` | Inicializa la pantalla de carga en modo pantalla completa e inicia las animaciones. |
+| `SplashActivity.java` | `iniciarAnimacion()` | Coordina la animación de las olas (`WaveView`), los tickets cayendo y la aparición del logotipo. |
+| `SplashActivity.java` | `crearTicketsCayendo()` | Genera dinámicamente los íconos de tickets animados que caen en el fondo del splash. |
+| `SplashActivity.java` | `revelarLogoYTextos()` | Anima la aparición escalonada del logotipo, el título y el subtítulo de la app. |
+| `SplashActivity.java` | `navegarAFragmentODestino()` | Verifica si existe `TOKEN_JWT` guardado en `USAT_SP`; si existe navega a `MainActivity` (pasando `id_incidente` si venía de push), si no va a `LoginActivity`. |
+| `SplashActivity.java` | `onDestroy()` | Detiene las animaciones y limpia callbacks pendientes al destruir la actividad. |
+| `LoginActivity.java` | `onCreate()` | Comprueba sesión activa, configura los listeners del botón de ingreso y envía credenciales a `POST /auth`, guardando sesión, sincronizando pendientes y registrando el token FCM. |
+| `LoginActivity.java` | `configurarTitulo()` | Aplica formato de color bicolor al título de la pantalla de inicio de sesión. |
+| `LoginActivity.java` | `registrarFcmTokenServidor()` | Envía el token FCM obtenido de Firebase al servidor mediante `api_registrarFcmToken`. |
+| `LoginActivity.java` | `mostrarError()` | Muestra mensajes de error de validación o autenticación en pantalla. |
+| `MainActivity.java` | `onCreate()` | Configura la barra superior, navegación con `NavController`, barra inferior personalizada por rol, botón `+` (FAB), monitor de red (`NetworkMonitor`), sincronización automática y refresco periódico del contador de alertas. |
+| `MainActivity.java` | `resaltarBotonNav()` | Cambia el estilo visual (color y fondo) del ícono activo en la barra de navegación inferior. |
+| `MainActivity.java` | `esAdministradorEmpresa()` | Comprueba en `SharedPreferences` si el rol del usuario es `"Administrador"`. |
+| `MainActivity.java` | `solicitarCerrarSesion()` | Expone públicamente el disparo del diálogo de confirmación para cerrar sesión. |
+| `MainActivity.java` | `volverAIncidentes()` | Regresa en la pila de navegación hasta `IncidentListFragment`. |
+| `MainActivity.java` | `aviso()` | Muestra un `AlertDialog` informativo genérico. |
+| `MainActivity.java` | `mostrarPerfil()` | Muestra un diálogo rápido con el nombre y rol del usuario actual y la opción de cerrar sesión. |
+| `MainActivity.java` | `confirmarSalir()` | Muestra el diálogo de confirmación «¿Deseas salir de IncidentApp?». |
+| `MainActivity.java` | `salir()` | Elimina el token FCM en el servidor y en Firebase, borra caché de historial, limpia `SharedPreferences`, detiene `UbicacionTecnicoService` y redirige a `LoginActivity`. |
+| `MainActivity.java` | `onNewIntent()` | Captura nuevos intents cuando la actividad ya está abierta (por ejemplo, al tocar una notificación push). |
+| `MainActivity.java` | `procesarIntentNotificacion()` | Extrae `id_incidente` del intent y navega directamente a `IncidentDetailFragment`. |
+| `MainActivity.java` | `solicitarPermisoNotificaciones()` | Solicita el permiso `POST_NOTIFICATIONS` en Android 13 o superior. |
+| `MainActivity.java` | `onSupportNavigateUp()` | Gestiona el botón de retroceso en la barra superior usando `NavController`. |
+| `MainActivity.java` | `abrirPerfil()` | Navega hacia `ProfileFragment` desde la barra inferior. |
+| `MainActivity.java` | `actualizarContadorAlertas()` | Consulta `api_contarNotificacionesPendientes` y actualiza el badge numérico de alertas no leídas. |
+| `MainActivity.java` | `onResume()` | Al volver a primer plano, actualiza el contador de alertas pendientes. |
+| `util/SesionHelper.java` | `cerrarSesionPorVencimiento()` | Cierra sesión automáticamente ante un error HTTP 401: limpia tokens, caché local, detiene el GPS y redirige a `LoginActivity`. |
+| `util/SesionHelper.java` | `eliminarFcmTokenServidor()` | Llama a `api_eliminarFcmToken` en segundo plano para desvincular el dispositivo del usuario. |
+| `util/SesionHelper.java` | `borrarHistorialCache()` | Elimina el caché de historial en Room asociado al usuario que cierra sesión. |
+
+---
+
+### 2. Lista y tarjetas de incidentes (MVVM)
+
+| Archivo | Función | Qué hace |
+| --- | --- | --- |
+| `IncidentListFragment.java` | `onCreateView()` | Infla la vista, inicializa `RecyclerView`, `SwipeRefreshLayout`, buscador en tiempo real, botones de filtro, `IncidentListViewModel` y observadores de `LiveData`. |
+| `IncidentListFragment.java` | `onResume()` | Inicia el refresco periódico cada 30 segundos y ejecuta `cargar()`. |
+| `IncidentListFragment.java` | `onPause()` | Detiene el refresco periódico cuando el fragmento pasa a segundo plano. |
+| `IncidentListFragment.java` | `onDestroyView()` | Detiene el refresco periódico y libera el `binding`. |
+| `IncidentListFragment.java` | `iniciales()` | Calcula las iniciales del nombre del usuario para mostrarlas en el encabezado. |
+| `IncidentListFragment.java` | `seleccionarEstado()` | Actualiza el filtro de estado activo (`Todos`, `Abierto`, `En proceso`, `Resuelto`, `Cerrado`), estila los botones y filtra. |
+| `IncidentListFragment.java` | `seleccionarPrioridad()` | Actualiza el filtro de prioridad activo (`Todas`, `Alta`, `Media`, `Baja`), estila los botones y filtra. |
+| `IncidentListFragment.java` | `estilizar()` | Aplica el color seleccionado o no seleccionado a los botones de filtro. |
+| `IncidentListFragment.java` | `normalizarFiltro()` | Convierte cadenas a minúsculas sin espacios ni tildes para comparaciones consistentes. |
+| `IncidentListFragment.java` | `filtrar()` | Filtra localmente la lista en memoria combinando estado, prioridad y texto de búsqueda (título, descripción, código o ID) y actualiza el adaptador. |
+| `IncidentListFragment.java` | `cargar()` | Dispara la sincronización de incidentes offline pendientes y solicita al `ViewModel` recargar la lista. |
+| `viewmodel/IncidentListViewModel.java` | `getState()` | Expone el `LiveData<State>` (`LOADING`, `SUCCESS`, `ERROR`, `EMPTY`, `MODO_CACHE`, `AUTH_EXPIRED`). |
+| `viewmodel/IncidentListViewModel.java` | `getIncidentes()` | Expone el `LiveData<List<IncidentEntry>>` con los incidentes cargados. |
+| `viewmodel/IncidentListViewModel.java` | `getMensajeError()` | Expone el `LiveData<String>` con mensajes de error o aviso de modo caché. |
+| `viewmodel/IncidentListViewModel.java` | `getFinRefresco()` | Expone un timestamp en `LiveData` para detener la animación del `SwipeRefreshLayout`. |
+| `viewmodel/IncidentListViewModel.java` | `cargarIncidentes()` | Cambia el estado a `LOADING` y delega la obtención de datos a `IncidentRepository`. |
+| `IncidentCardRecyclerViewAdapter.java` | `updateData()` | Reemplaza la lista de incidentes del adaptador y refresca el `RecyclerView`. |
+| `IncidentCardRecyclerViewAdapter.java` | `onCreateViewHolder()` | Infla el layout `usat_incident_card.xml` para cada tarjeta. |
+| `IncidentCardRecyclerViewAdapter.java` | `onBindViewHolder()` | Rellena código, título, descripción, sucursal, fecha, chips de prioridad/estado, semáforo SLA y configura el clic para navegar al detalle. |
+| `IncidentCardRecyclerViewAdapter.java` | `getItemCount()` | Devuelve el total de incidentes en la lista. |
+| `IncidentCardRecyclerViewAdapter.java` | `valorSeguro()` | Evita valores nulos o vacíos devolviendo un texto por defecto. |
+| `IncidentCardRecyclerViewAdapter.java` | `aplicarChipPrioridad()` | Aplica el color y texto correspondiente al chip de prioridad. |
+| `IncidentCardRecyclerViewAdapter.java` | `aplicarChipEstado()` | Aplica el color y texto correspondiente al chip de estado (incluyendo pendientes offline). |
+| `IncidentCardRecyclerViewAdapter.java` | `formatearFechaCliente()` | Formatea la fecha recibida de la API al formato local legible. |
+| `IncidentCardRecyclerViewAdapter.java` | `aplicarSla()` | Calcula y pinta el indicador visual del semáforo SLA en la tarjeta usando `SlaHelper`. |
+
+---
+
+### 3. Registro de incidentes y confirmación
+
+| Archivo | Función | Qué hace |
+| --- | --- | --- |
+| `AddIncidentFragment.java` | `onCreate()` | Registra los launchers (`ActivityResultLauncher`) para tomar fotos con cámara y seleccionar imágenes de la galería. |
+| `AddIncidentFragment.java` | `onCreateView()` | Configura spinners, botón de escaneo QR, botón de adjuntar fotos, botón de guardar y carga las sucursales. |
+| `AddIncidentFragment.java` | `setupSpinners()` | Inicializa los selectores desplegables de categoría y prioridad, mostrando un campo extra si se elige «Otro». |
+| `AddIncidentFragment.java` | `cargarSucursales()` | Obtiene las sucursales desde `api_listarSucursales` para poblar el selector; si falla, recurre a `usarSucursalOffline()`. |
+| `AddIncidentFragment.java` | `usarSucursalOffline()` | Carga la sucursal guardada en `SharedPreferences` cuando no hay conexión a internet. |
+| `AddIncidentFragment.java` | `insertarIncidente()` | Valida campos obligatorios, comprime fotos y envía el incidente (online o guardado offline) a través de `IncidentRepository.registrarIncidente()`. |
+| `AddIncidentFragment.java` | `mostrarOpcionesFoto()` | Muestra un diálogo para elegir entre tomar foto con cámara o elegir desde galería (máximo 2 fotos). |
+| `AddIncidentFragment.java` | `abrirCamara()` | Crea un archivo temporal en caché y lanza la aplicación de cámara con `FileProvider`. |
+| `AddIncidentFragment.java` | `abrirGaleria()` | Abre el selector de imágenes del dispositivo (`image/*`). |
+| `AddIncidentFragment.java` | `agregarFoto()` | Añade la URI de la foto seleccionada a la lista (respetando el límite `MAX_FOTOS = 2`) y actualiza las miniaturas. |
+| `AddIncidentFragment.java` | `actualizarVistaFotos()` | Renderiza dinámicamente las miniaturas de las fotos adjuntas con su botón para eliminarlas. |
+| `AddIncidentFragment.java` | `dp()` | Convierte unidades `dp` a píxeles. |
+| `AddIncidentFragment.java` | `comprimirFoto()` | Redimensiona y comprime la imagen en formato JPEG iterando calidades hasta asegurar que pese menos de 5 MB. |
+| `AddIncidentFragment.java` | `crearPartesFotos()` | Convierte las fotos comprimidas en objetos `MultipartBody.Part` listos para Retrofit. |
+| `AddIncidentFragment.java` | `consultarActivoQR()` | Consulta `api_obtenerActivoQR` con el código escaneado; si existe vincula el activo y si no hay red guarda el código para validarlo al sincronizar. |
+| `IncidentConfirmationFragment.java` | `onCreateView()` | Muestra la pantalla de confirmación post-registro con botones para ir a la lista de incidentes o volver al inicio. |
+
+---
+
+### 4. Detalle de incidente, historial, cambios de estado y acciones por rol
+
+| Archivo | Función | Qué hace |
+| --- | --- | --- |
+| `IncidentDetailFragment.java` | `onCreateView()` | Inicializa la vista, recupera `id_incidente`, configura botones de estado, técnico, prioridad, QR y ruta, y dispara la carga local y remota. |
+| `IncidentDetailFragment.java` | `prepararDetalleVacio()` | Limpia y muestra placeholders de carga mientras se obtienen los datos del incidente. |
+| `IncidentDetailFragment.java` | `cargarDetalle()` | Llama a `GET api_obtenerIncidente/{id}` para traer incidente, historial, fotos y activo; si falla, recurre al caché local en Room. |
+| `IncidentDetailFragment.java` | `incidenteFinalizado()` | Verifica si el incidente está en estado `Resuelto` o `Cerrado`. |
+| `IncidentDetailFragment.java` | `mostrarIncidente()` | Rellena todos los datos del incidente en pantalla y muestra u oculta paneles según el rol (`Administrador`, `Técnico`, `Solicitante`) y estado. |
+| `IncidentDetailFragment.java` | `guardarHistorialLocal()` | Guarda en Room (`HistorialDAO`) la lista de cambios de estado del incidente para consulta offline. |
+| `IncidentDetailFragment.java` | `cargarHistorialLocal()` | Lee desde Room el historial guardado cuando no hay conexión. |
+| `IncidentDetailFragment.java` | `mostrarHistorial()` | Renderiza la línea de tiempo visual de cambios de estado en el contenedor del detalle. |
+| `IncidentDetailFragment.java` | `crearItemHistorial()` | Construye cada nodo individual de la línea de tiempo (estado, fecha, responsable y comentario). |
+| `IncidentDetailFragment.java` | `obtenerTituloHistorial()` | Genera el texto descriptivo de transición de estado (ej. `Abierto → En proceso`). |
+| `IncidentDetailFragment.java` | `cargarTecnicosInline()` | Consulta `api_obtenerTecnicosIncidente` para listar los técnicos disponibles de la empresa al Administrador. |
+| `IncidentDetailFragment.java` | `mostrarTecnicosInline()` | Dibuja las tarjetas seleccionables de técnicos disponibles en el panel de administración. |
+| `IncidentDetailFragment.java` | `crearCardTecnico()` | Construye la vista de tarjeta individual para cada técnico (iniciales, nombre, carga de trabajo). |
+| `IncidentDetailFragment.java` | `seleccionarPrioridad()` | Registra la nueva prioridad elegida por el Administrador en el detalle. |
+| `IncidentDetailFragment.java` | `actualizarBotonesPrioridad()` | Actualiza el estado visual de los botones de prioridad (`Alta`, `Media`, `Baja`). |
+| `IncidentDetailFragment.java` | `estilizarBotonPrioridad()` | Aplica colores de fondo y borde a cada botón de prioridad. |
+| `IncidentDetailFragment.java` | `guardarCambiosAdmin()` | Coordina el guardado de cambios de prioridad y/o asignación de técnico hechos por el Administrador. |
+| `IncidentDetailFragment.java` | `guardarPrioridadAdmin()` | Envía `PUT api_cambiarPrioridadIncidente/{id}` y, si corresponde, encadena la asignación de técnico. |
+| `IncidentDetailFragment.java` | `cerrarIncidenteAdmin()` | Abre el diálogo de confirmación con comentario para pasar el incidente a `Cerrado`. |
+| `IncidentDetailFragment.java` | `reabrirIncidenteAdmin()` | Abre el diálogo de confirmación con comentario para reabrir un incidente a `Abierto`. |
+| `IncidentDetailFragment.java` | `mostrarDialogoCambioEstadoAdmin()` | Muestra un modal con campo de comentario obligatorio para cerrar o reabrir el incidente como Administrador. |
+| `IncidentDetailFragment.java` | `mostrarDialogoCambioEstado()` | Calcula el siguiente estado permitido para el técnico (`Abierto → En proceso → Resuelto`) y exige un comentario obligatorio antes de enviar. |
+| `IncidentDetailFragment.java` | `enviarCambioEstado()` | Llama a `PUT api_cambiarEstadoIncidente/{id}` con el nuevo estado y comentario, recargando el detalle al tener éxito. |
+| `IncidentDetailFragment.java` | `enviarCambioEstadoDirecto()` | Envía el cambio de estado sin depender de un diálogo abierto. |
+| `IncidentDetailFragment.java` | `asignarTecnico()` | Llama a `PUT api_asignarTecnico/{id}` para asignar el técnico seleccionado al incidente. |
+| `IncidentDetailFragment.java` | `aplicarChipPrioridad()` | Colorea el badge de prioridad en la vista de detalle. |
+| `IncidentDetailFragment.java` | `aplicarChipEstado()` | Colorea el badge de estado en la vista de detalle. |
+| `IncidentDetailFragment.java` | `mostrarError()` | Muestra mensajes de error mediante `Snackbar`. |
+| `IncidentDetailFragment.java` | `esAdministrador()` | Verifica si el rol activo en sesión es `Administrador`. |
+| `IncidentDetailFragment.java` | `valorSeguro()` | Devuelve un valor por defecto si una cadena es nula o vacía. |
+| `IncidentDetailFragment.java` | `obtenerIniciales()` | Extrae las dos primeras iniciales de un nombre completo. |
+| `IncidentDetailFragment.java` | `formatearFechaCliente()` | Convierte la fecha GMT de la API al formato local legible. |
+| `IncidentDetailFragment.java` | `solicitarPermisoYIniciarSeguimiento()` | Verifica permisos de ubicación (`ACCESS_FINE_LOCATION`) y arranca `UbicacionTecnicoService` cuando el técnico atiende un incidente `En proceso`. |
+| `IncidentDetailFragment.java` | `iniciarServicioGPS()` | Inicia el servicio en primer plano `UbicacionTecnicoService` enviando el `id_incidente`. |
+| `IncidentDetailFragment.java` | `detenerServicioGPS()` | Envía la acción de parada a `UbicacionTecnicoService` cuando el incidente ya no está en proceso. |
+| `IncidentDetailFragment.java` | `onRequestPermissionsResult()` | Gestiona la respuesta del usuario al solicitar permisos de ubicación GPS. |
+| `IncidentDetailFragment.java` | `construirUrlFoto()` | Combina la URL base del servidor con la ruta relativa de la evidencia fotográfica. |
+| `IncidentDetailFragment.java` | `mostrarFotos()` | Carga y muestra las imágenes adjuntas del incidente usando Glide y permite ampliarlas al tocarlas. |
+| `IncidentDetailFragment.java` | `dp()` | Convierte `dp` a píxeles. |
+| `IncidentDetailFragment.java` | `verificarActivoEscaneado()` | Consulta `api_obtenerActivoQR` con el QR escaneado por el técnico y valida si su ID coincide con el activo registrado en el incidente. |
+| `IncidentDetailFragment.java` | `actualizarSlaDetalle()` | Calcula y muestra el estado y tiempo restante/vencido del SLA en la cabecera del detalle. |
+| `IncidentDetailFragment.java` | `abrirRutaSucursal()` | Valida las coordenadas de la sucursal y abre Google Maps en modo navegación hacia ese destino. |
+| `IncidentDetailFragment.java` | `cargarResumenLocal()` | Lee de Room (`IncidenteDAO`) los datos básicos del incidente para mostrarlos de inmediato o sin internet. |
+| `IncidentDetailFragment.java` | `mostrarResumenLocal()` | Pinta en pantalla los datos cacheados en Room del incidente. |
+| `IncidentDetailFragment.java` | `guardarActivoLocal()` | Almacena en Room (`ActivoIncidenteDAO`) los datos del equipo TI asociado al incidente. |
+| `IncidentDetailFragment.java` | `cargarActivoLocal()` | Recupera desde Room la información del equipo asociado cuando no hay conexión. |
+| `IncidentDetailFragment.java` | `onDestroyView()` / `onDestroy()` | Libera el `binding` y cierra el `ExecutorService` local. |
+
+---
+
+### 5. Mapa, GPS y seguimiento de técnicos
+
+| Archivo | Función | Qué hace |
+| --- | --- | --- |
+| `MapFragment.java` | `onCreateView()` | Inicializa el fragmento de Google Maps (`SupportMapFragment`), el buscador de sucursales y las tarjetas inferiores de detalle. |
+| `MapFragment.java` | `onMapReady()` | Configura el mapa, aplica el estilo personalizado `map_style.json`, define listeners de clics en marcadores y carga sucursales, incidentes y técnicos. |
+| `MapFragment.java` | `cargarSucursales()` | Obtiene las sucursales de la empresa desde `api_listarSucursales`. |
+| `MapFragment.java` | `filtrarSucursales()` | Filtra las sucursales por nombre o dirección y dibuja sus marcadores en el mapa. |
+| `MapFragment.java` | `seleccionarSucursal()` | Centra la cámara en la sucursal seleccionada y muestra su tarjeta con dirección y cantidad de incidentes abiertos. |
+| `MapFragment.java` | `cargarIncidentes()` | Consulta `api_obtenerIncidentes` para contabilizar los incidentes activos por sucursal. |
+| `MapFragment.java` | `actualizarContadorSucursal()` | Calcula y actualiza cuántos incidentes abiertos/en proceso tiene la sucursal seleccionada. |
+| `MapFragment.java` | `cargarUbicacionesTecnicos()` | Consulta `api_ubicacionesTecnicos` para obtener las coordenadas en tiempo real de los técnicos activos. |
+| `MapFragment.java` | `dibujarMarcadoresTecnicos()` | Pinta o actualiza en el mapa los marcadores de los técnicos en campo. |
+| `MapFragment.java` | `seleccionarTecnico()` | Muestra la tarjeta inferior con datos del técnico seleccionado, el incidente que atiende y la hora del último reporte GPS. |
+| `MapFragment.java` | `actualizarTarjetaTecnico()` | Refresca los datos de la tarjeta del técnico activo cuando llegan nuevas coordenadas. |
+| `MapFragment.java` | `abrirUbicacion()` | Abre Google Maps externo hacia las coordenadas del técnico o sucursal seleccionada. |
+| `MapFragment.java` | `iniciarActualizacionUbicaciones()` | Arranca el ciclo periódico (`Handler`) para refrescar las posiciones GPS de los técnicos. |
+| `MapFragment.java` | `detenerActualizacionUbicaciones()` | Detiene el ciclo periódico de actualización de ubicaciones. |
+| `MapFragment.java` | `obtenerCodigoIncidente()` | Obtiene el código de ticket asociado al técnico en ruta. |
+| `MapFragment.java` | `formatearFechaGps()` | Formatea la marca de tiempo de la última actualización GPS del técnico. |
+| `MapFragment.java` | `mostrarMensaje()` / `dp()` | Muestra notificaciones `Snackbar` y convierte medidas `dp` a píxeles. |
+| `MapFragment.java` | `onResume()` / `onPause()` / `onDestroyView()` | Gestionan el ciclo de vida de las actualizaciones periódicas del mapa y liberan recursos. |
+| `UbicacionTecnicoService.java` | `onCreate()` | Inicializa `FusedLocationProviderClient` y el callback de ubicación. |
+| `UbicacionTecnicoService.java` | `onStartCommand()` | Inicia el servicio en primer plano (`startForeground`) con notificación persistente o lo detiene si recibe la acción `ACTION_STOP`. |
+| `UbicacionTecnicoService.java` | `iniciarActualizacionesGPS()` | Configura `LocationRequest` de alta precisión cada 30 segundos (mínimo 15 s o 15 m de desplazamiento). |
+| `UbicacionTecnicoService.java` | `enviarUbicacion()` | Envía latitud, longitud e `id_incidente` al servidor mediante `POST api_actualizarUbicacionTecnico`. |
+| `UbicacionTecnicoService.java` | `crearCanalNotificacion()` | Crea el canal de notificación de baja prioridad para el servicio en primer plano. |
+| `UbicacionTecnicoService.java` | `crearNotificacion()` | Construye la notificación fija que indica que la ubicación se está compartiendo. |
+| `UbicacionTecnicoService.java` | `detenerSeguimiento()` | Detiene las actualizaciones de `FusedLocationProviderClient`, limpia el estado y cierra el servicio en primer plano. |
+| `UbicacionTecnicoService.java` | `onDestroy()` / `onBind()` | Limpia los listeners de ubicación al destruir el servicio. |
+
+---
+
+### 6. Alertas y notificaciones Push (Firebase)
+
+| Archivo | Función | Qué hace |
+| --- | --- | --- |
+| `MyFirebaseMessagingService.java` | `onNewToken()` | Se ejecuta cuando Firebase genera o renueva el token del dispositivo, guardándolo localmente y enviándolo al servidor. |
+| `MyFirebaseMessagingService.java` | `enviarTokenServidor()` | Registra el nuevo token FCM en el backend mediante `POST api_registrarFcmToken`. |
+| `MyFirebaseMessagingService.java` | `onMessageReceived()` | Recibe mensajes push de datos en primer o segundo plano, extrae título, cuerpo e `id_incidente`, y lanza una notificación en el canal `incidentes`. |
+| `AlertsFragment.java` | `onCreateView()` | Configura la lista de notificaciones (`NotificacionAdapter`), el refresco deslizable y el botón «Marcar todas como leídas». |
+| `AlertsFragment.java` | `onResume()` / `onPause()` / `onDestroyView()` | Carga las notificaciones al entrar y limpia referencias al salir. |
+| `AlertsFragment.java` | `cargarNotificaciones()` | Llama a `GET api_obtenerNotificaciones` para listar el historial de alertas del usuario. |
+| `AlertsFragment.java` | `marcarTodasLeidas()` | Llama a `PUT api_marcarNotificacionesLeidas` y recarga la lista y el contador global. |
+| `AlertsFragment.java` | `abrirNotificacion()` | Marca una alerta individual como leída (`PUT api_marcarNotificacionLeida/{id}`) y navega al incidente relacionado. |
+| `AlertsFragment.java` | `navegarAlIncidente()` | Abre `IncidentDetailFragment` pasando el `id_incidente` de la alerta pulsada. |
+| `AlertsFragment.java` | `mostrarMensaje()` | Muestra avisos mediante `Snackbar`. |
+| `NotificacionAdapter.java` | `actualizar()` | Actualiza la lista de notificaciones en el `RecyclerView`. |
+| `NotificacionAdapter.java` | `onCreateViewHolder()` | Infla `item_notificacion.xml`. |
+| `NotificacionAdapter.java` | `onBindViewHolder()` | Pinta título, mensaje, código de ticket, indicador visual de no leída, agrupación temporal y tiempo relativo. |
+| `NotificacionAdapter.java` | `configurarIcono()` | Asigna ícono y color según el tipo de alerta (asignación, cambio de estado, nuevo incidente, etc.). |
+| `NotificacionAdapter.java` | `convertirFecha()` | Parsea la fecha de la notificación a objeto `Date`. |
+| `NotificacionAdapter.java` | `obtenerGrupo()` | Agrupa las alertas en encabezados («Hoy», «Ayer», «Anteriores»). |
+| `NotificacionAdapter.java` | `mismoDia()` | Compara dos objetos `Calendar` para determinar si corresponden al mismo día. |
+| `NotificacionAdapter.java` | `obtenerTiempo()` | Calcula el tiempo transcurrido en formato legible (ej. «Hace 5 min»). |
+
+---
+
+### 7. Administración, reportes y perfil
+
+| Archivo | Función | Qué hace |
+| --- | --- | --- |
+| `BranchListFragment.java` | `onCreateView()` | Inicializa la pantalla de gestión con pestañas para Sucursales y Colaboradores, buscador y botón para agregar nuevos registros. |
+| `BranchListFragment.java` | `esAdministradorEmpresa()` | Valida que el usuario tenga rol `Administrador`. |
+| `BranchListFragment.java` | `configurarEventos()` | Configura el cambio entre pestañas, la búsqueda en tiempo real y la navegación a `AddBranchFragment` o `AddCollaboratorFragment`. |
+| `BranchListFragment.java` | `mostrarPestana()` | Alterna la visibilidad y datos mostrados entre la pestaña de sucursales y la de colaboradores. |
+| `BranchListFragment.java` | `actualizarEstiloTab()` | Resalta visualmente la pestaña seleccionada. |
+| `BranchListFragment.java` | `onResume()` | Recarga sucursales y colaboradores al volver a la pantalla. |
+| `BranchListFragment.java` | `cargarSucursales()` | Obtiene el listado de sucursales desde `api_listarSucursales`. |
+| `BranchListFragment.java` | `cargarColaboradores()` | Obtiene el listado de usuarios de la empresa desde `api_listarUsuarios`. |
+| `BranchListFragment.java` | `renderizarSucursales()` | Filtra y muestra las sucursales en `BranchCardRecyclerViewAdapter`. |
+| `BranchListFragment.java` | `renderizarColaboradores()` | Filtra y muestra los colaboradores en `CollaboratorCardRecyclerViewAdapter`. |
+| `BranchListFragment.java` | `mostrarEstado()` | Muestra mensajes de estado vacío o de carga en pantalla. |
+| `BranchCardRecyclerViewAdapter.java` | `onCreateViewHolder()` / `onBindViewHolder()` / `getItemCount()` | Infla `usat_branch_card.xml` y vincula nombre, dirección y coordenadas de cada sucursal. |
+| `CollaboratorCardRecyclerViewAdapter.java` | `onCreateViewHolder()` / `onBindViewHolder()` / `getItemCount()` | Infla `usat_collaborator_card.xml` y vincula nombre, correo, rol, sucursal y estado activo de cada usuario. |
+| `AddBranchFragment.java` | `onCreateView()` | Configura el formulario de creación de sucursal y su botón de guardado. |
+| `AddBranchFragment.java` | `insertarSucursal()` | Valida nombre, dirección y rangos numéricos de latitud (-90..90) y longitud (-180..180), y envía `POST api_insertarSucursal`. |
+| `AddCollaboratorFragment.java` | `onCreateView()` / `onResume()` | Configura el formulario de nuevo colaborador (rol, sucursal, datos personales) y carga las sucursales disponibles. |
+| `AddCollaboratorFragment.java` | `cargarSucursales()` | Consulta `api_listarSucursales` para llenar el selector de sucursal asignada. |
+| `AddCollaboratorFragment.java` | `registrarColaborador()` | Valida nombre, formato de correo electrónico y contraseña mínima de 8 caracteres, enviando `POST api_insertarUsuario`. |
+| `AddCollaboratorFragment.java` | `mostrarMensaje()` / `onDestroyView()` | Muestra alertas de validación/resultado y limpia el `binding`. |
+| `AdminReportsFragment.java` | `onCreateView()` | Inicializa el dashboard de reportes con selectores de fecha, filtro por sucursal y gráficos estadísticos. |
+| `AdminReportsFragment.java` | `configurarFechasIniciales()` | Establece por defecto el rango de la semana actual (lunes a hoy). |
+| `AdminReportsFragment.java` | `actualizarTextosFechas()` / `fechaVista()` | Formatea y muestra las fechas seleccionadas en los botones de filtro. |
+| `AdminReportsFragment.java` | `mostrarSelectorFecha()` | Abre un `DatePickerDialog` validando que la fecha inicial no supere a la final. |
+| `AdminReportsFragment.java` | `configurarEventos()` / `configurarSpinnerInicial()` | Configura el cambio de gráfico (por prioridad o estado), selección de sucursal y botón de actualizar. |
+| `AdminReportsFragment.java` | `cargarSucursales()` | Carga las sucursales en el spinner de filtro del reporte. |
+| `AdminReportsFragment.java` | `cargarEstadisticas()` | Consulta `GET api_estadisticasAdministrador` pasando `fecha_inicio`, `fecha_fin` e `id_sucursal`. |
+| `AdminReportsFragment.java` | `actualizarMetricas()` | Actualiza los indicadores KPI (total de incidentes, resueltos, pendientes y tiempo promedio de resolución). |
+| `AdminReportsFragment.java` | `convertirDatosGraficos()` | Transforma los conteos por prioridad y por estado en objetos `ChartItem` con sus colores. |
+| `AdminReportsFragment.java` | `colorPrioridad()` / `colorEstado()` | Asigna colores específicos a cada categoría en los gráficos. |
+| `AdminReportsFragment.java` | `configurarGrafico()` / `actualizarGraficoSeleccionado()` | Crea y actualiza la vista personalizada de gráfico circular (`DonutChartView`). |
+| `AdminReportsFragment.java` | `actualizarEstiloBotonesGrafico()` | Alterna el estilo visual entre la vista «Por prioridad» y «Por estado». |
+| `AdminReportsFragment.java` | `sumarTotales()` / `renderizarLeyenda()` | Calcula porcentajes y dibuja la leyenda detallada junto al gráfico de dona. |
+| `AdminReportsFragment.java` | `renderizarBarrasSemana()` | Dibuja dinámicamente el gráfico de barras de incidentes registrados por día de la semana. |
+| `AdminReportsFragment.java` | `DonutChartView.setItems()` / `onDraw()` | Renderiza en `Canvas` los arcos proporcionales y el hueco central del gráfico de dona. |
+| `AdminReportsFragment.java` | `crearTexto()` / `dp()` / `mostrarMensaje()` | Helpers de construcción de UI y notificaciones en los reportes. |
+| `ProfileFragment.java` | `onCreateView()` | Muestra los datos locales de sesión del usuario, configura el botón de cerrar sesión y consulta el perfil actualizado. |
+| `ProfileFragment.java` | `cargarMiPerfil()` | Llama a `GET api_miPerfil` para obtener nombre, correo, rol, empresa y sucursal desde el servidor. |
+| `ProfileFragment.java` | `valorPerfil()` / `obtenerIniciales()` | Formatea valores nulos y genera el avatar con iniciales. |
+| `ProfileFragment.java` | `actualizarVisibilidadSucursal()` | Muestra u oculta el campo de sucursal según el rol del usuario. |
+| `TecnicoHomeFragment.java` | `onCreateView()` / `consultarActivoTecnico()` | Pantalla auxiliar de accesos directos del técnico que permite escanear un QR y consultar `api_obtenerActivoQR` en un diálogo. |
+| `SolicitanteHomeFragment.java` | `onCreateView()` | Pantalla auxiliar de accesos directos para el rol Solicitante. |
+
+---
+
+### 8. Repositorio, base de datos local (Room), utilidades y red (Retrofit)
+
+| Archivo | Función | Qué hace |
+| --- | --- | --- |
+| `repository/IncidentRepository.java` | `getInstance()` | Devuelve la instancia singleton del repositorio. |
+| `repository/IncidentRepository.java` | `cargarIncidentes()` | Implementa la estrategia *offline-first*: lee primero caché y pendientes de Room, luego consulta `api_obtenerIncidentes` y actualiza Room. |
+| `repository/IncidentRepository.java` | `registrarIncidente()` | Envía el formulario multipart a `api_registrarIncidente`; si falla la red, guarda el incidente y sus fotos localmente mediante `guardarOffline()`. |
+| `repository/IncidentRepository.java` | `guardarOffline()` | Copia las fotos a almacenamiento interno (`filesDir/pendientes/`) e inserta el registro en la tabla `solicitudes_pendientes`. |
+| `repository/IncidentRepository.java` | `copiarFotoALocal()` | Guarda físicamente una copia de cada foto adjunta offline para que no se pierda antes de sincronizar. |
+| `repository/IncidentRepository.java` | `sincronizarPendientes()` | Recorre las solicitudes pendientes en Room (usando `AtomicBoolean` para evitar duplicados), valida QR si falta `id_activo`, las envía síncronamente al servidor y borra los archivos locales al completarse. |
+| `repository/IncidentRepository.java` | `crearPartesFotosFromUris()` | Convierte URIs o rutas locales en partes multipart comprimidas para su envío. |
+| `repository/IncidentRepository.java` | `mapearEntitiesYPendientesAEntries()` | Combina incidentes cacheados y solicitudes offline pendientes en una sola lista de `IncidentEntry` para la UI. |
+| `repository/IncidentRepository.java` | `mapearEntriesAEntities()` | Convierte objetos `IncidentEntry` recibidos de la API en entidades `IncidenteEntity` para guardarlos en Room. |
+| `local/AppDatabase.java` | `getInstance()` | Crea o devuelve la instancia singleton de la base de datos SQLite Room (versión 3) aplicando las migraciones `MIGRATION_1_2` y `MIGRATION_2_3`. |
+| `local/AppDatabase.java` | `incidenteDao()` / `historialDao()` / `solicitudPendienteDao()` / `activoIncidenteDao()` | Proveen acceso a los cuatro DAOs de la base de datos local. |
+| `local/IncidenteDAO.java` | `insertAll()` / `getIncidentesPorUsuario()` / `deleteByUsuario()` / `deleteAll()` | Inserta, consulta por usuario y limpia la tabla `incidentes_cache`. |
+| `local/HistorialDAO.java` | `insertAll()` / `getHistorialPorIncidente()` / `deleteByIncidenteUsuario()` / `deleteByUsuario()` / `deleteAll()` | Gestiona el almacenamiento y consulta offline del historial de estados (`historial_cache`). |
+| `local/SolicitudPendienteDAO.java` | `insert()` / `getPendientesPorUsuario()` / `actualizarEstado()` / `resetearEnviando()` / `deleteById()` / `deleteByUsuario()` | Gestiona la cola de incidentes creados sin internet (`solicitudes_pendientes`) y sus estados (`Pendiente`, `Enviando`, `Error`). |
+| `local/ActivoIncidenteDAO.java` | `guardar()` / `obtener()` / `eliminar()` / `eliminarPorUsuario()` | Guarda y consulta en caché local (`activos_incidente_cache`) el equipo TI vinculado a cada incidente. |
+| `util/SlaHelper.java` | `horasLimite()` | Devuelve las horas límite del SLA según prioridad (`Alta` = 4 h, `Media` = 24 h, `Baja` = 72 h). |
+| `util/SlaHelper.java` | `calcularSla()` | Evalúa el estado del semáforo SLA (`SLA_VERDE`, `SLA_AMARILLO` si queda <25 %, `SLA_ROJO` si venció, `SLA_FINALIZADO` si está resuelto/cerrado). |
+| `util/SlaHelper.java` | `colorSla()` / `colorPrioridad()` | Devuelve el código de color hexadecimal correspondiente al estado del SLA o prioridad. |
+| `util/SlaHelper.java` | `textoSla()` / `formatearDuracion()` | Construye textos legibles como «SLA: quedan 2 h 15 min» o «SLA vencido hace 1 h». |
+| `util/SlaHelper.java` | `parsearFecha()` / `formatearFecha()` | Convierte fechas GMT de la API a milisegundos epoch y viceversa. |
+| `util/NetworkMonitor.java` | `onAvailable()` / `onCapabilitiesChanged()` / `onLost()` / `checkState()` | Escucha cambios de conectividad con `ConnectivityManager.NetworkCallback` y publica en `LiveData<Boolean>` si hay acceso real a internet. |
+| `util/QrHelper.java` | `escanearQr()` | Abre el escáner de códigos de Google ML Kit (`GmsBarcodeScanning`) y devuelve el texto leído mediante `OnQrScannedListener`. |
+| `util/RefrescoPeriodico.java` | `iniciar()` / `detener()` / `run()` | Ejecuta una tarea repetitiva cada cierto intervalo de milisegundos usando un `Handler` del hilo principal. |
+| `util/WaveView.java` | `startWaveAnimation()` / `stopAnimation()` / `onDraw()` / `buildWavePath()` | Vista personalizada que dibuja y anima tres ondas sinusoidales superpuestas en la pantalla de carga (`SplashActivity`). |
+| `Interface/JCPyAnyApi.java` | `auth()` | `POST auth` — Inicia sesión y obtiene el JWT y datos del usuario. |
+| `Interface/JCPyAnyApi.java` | `obtenerIncidentes()` | `GET api_obtenerIncidentes` — Lista los incidentes visibles según el rol del usuario. |
+| `Interface/JCPyAnyApi.java` | `obtenerActivoQR()` | `GET api_obtenerActivoQR/{p_codigo_qr}` — Consulta los datos de un activo TI mediante su código QR. |
+| `Interface/JCPyAnyApi.java` | `obtenerDetalleIncidente()` | `GET api_obtenerIncidente/{p_id}` — Obtiene detalle completo, historial, fotos y activo de un incidente. |
+| `Interface/JCPyAnyApi.java` | `buscarUsuariosPorRol()` | `GET api_buscarUsuarioRol/{p_rol}` — Filtra usuarios de la empresa por rol. |
+| `Interface/JCPyAnyApi.java` | `obtenerTecnicosPorIncidente()` | `GET api_obtenerTecnicosIncidente/{p_id}` — Obtiene los técnicos elegibles para asignar a un incidente. |
+| `Interface/JCPyAnyApi.java` | `insertarIncidente()` | `POST api_registrarIncidente` — Registra un nuevo incidente con campos y fotos adjuntas (`@Multipart`). |
+| `Interface/JCPyAnyApi.java` | `asignarTecnico()` | `PUT api_asignarTecnico/{p_id}` — Asigna un técnico responsable al incidente. |
+| `Interface/JCPyAnyApi.java` | `cambiarPrioridadIncidente()` | `PUT api_cambiarPrioridadIncidente/{p_id}` — Modifica la prioridad del incidente. |
+| `Interface/JCPyAnyApi.java` | `cambiarEstadoIncidente()` | `PUT api_cambiarEstadoIncidente/{p_id}` — Cambia el estado del incidente registrando un comentario obligatorio. |
+| `Interface/JCPyAnyApi.java` | `actualizarUbicacionTecnico()` | `POST api_actualizarUbicacionTecnico` — Envía las coordenadas GPS actuales del técnico. |
+| `Interface/JCPyAnyApi.java` | `obtenerUbicacionesTecnicos()` | `GET api_ubicacionesTecnicos` — Obtiene las ubicaciones activas de los técnicos de la empresa. |
+| `Interface/JCPyAnyApi.java` | `buscarSucursalNombre()` | `GET api_buscarSucursalNombre/{p_nombre}` — Busca sucursales por nombre. |
+| `Interface/JCPyAnyApi.java` | `obtenerSucursales()` | `GET api_listarSucursales` — Lista todas las sucursales de la empresa. |
+| `Interface/JCPyAnyApi.java` | `insertarSucursal()` | `POST api_insertarSucursal` — Crea una nueva sucursal. |
+| `Interface/JCPyAnyApi.java` | `eliminarSucursal()` | `DELETE api_eliminarSucursal/{p_id}` — Elimina una sucursal por ID. |
+| `Interface/JCPyAnyApi.java` | `obtenerUsuarios()` | `GET api_listarUsuarios` — Lista todos los colaboradores de la empresa. |
+| `Interface/JCPyAnyApi.java` | `insertarUsuario()` | `POST api_insertarUsuario` — Registra un nuevo usuario colaborador. |
+| `Interface/JCPyAnyApi.java` | `obtenerNotificaciones()` | `GET api_obtenerNotificaciones` — Obtiene las notificaciones del usuario autenticado. |
+| `Interface/JCPyAnyApi.java` | `contarNotificacionesPendientes()` | `GET api_contarNotificacionesPendientes` — Devuelve el número de alertas sin leer. |
+| `Interface/JCPyAnyApi.java` | `marcarNotificacionLeida()` | `PUT api_marcarNotificacionLeida/{p_id}` — Marca una notificación específica como leída. |
+| `Interface/JCPyAnyApi.java` | `marcarTodasNotificacionesLeidas()` | `PUT api_marcarNotificacionesLeidas` — Marca todas las notificaciones del usuario como leídas. |
+| `Interface/JCPyAnyApi.java` | `registrarFcmToken()` | `POST api_registrarFcmToken` — Asocia el token FCM del celular al usuario actual. |
+| `Interface/JCPyAnyApi.java` | `eliminarFcmToken()` | `POST api_eliminarFcmToken` — Desvincula el token FCM al cerrar sesión. |
+| `Interface/JCPyAnyApi.java` | `obtenerEstadisticasAdministrador()` | `GET api_estadisticasAdministrador` — Obtiene métricas y datos agregados para los reportes del administrador. |
+| `Interface/JCPyAnyApi.java` | `obtenerMiPerfil()` | `GET api_miPerfil` — Obtiene los datos completos del perfil del usuario autenticado. |
